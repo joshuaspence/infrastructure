@@ -30,14 +30,19 @@ resource "github_organization_settings" "main" {
   members_can_create_internal_repositories = false
 }
 
-data "github_repository" "organization_meta" {
-  provider  = github.organization
-  full_name = "spence-com-au/.github"
-}
-
 data "github_app" "pogo_utils_bot" {
   provider = github.organization
   slug     = "pogo-utils-bot"
+}
+
+data "github_app" "repo_file_sync" {
+  provider = github.organization
+  slug     = "repo-file-sync-bot"
+}
+
+data "github_repository" "organization_meta" {
+  provider  = github.organization
+  full_name = "spence-com-au/.github"
 }
 
 resource "github_organization_ruleset" "block_force_pushes" {
@@ -76,10 +81,14 @@ resource "github_organization_ruleset" "common_workflows" {
     bypass_mode = "pull_request"
   }
 
-  bypass_actors {
-    actor_id    = data.github_app.pogo_utils_bot.id
-    actor_type  = "Integration"
-    bypass_mode = "always"
+  dynamic "bypass_actors" {
+    for_each = toset([data.github_app.pogo_utils_bot, data.github_app.repo_file_sync])
+
+    content {
+      actor_id    = bypass_actors.value.id
+      actor_type  = "Integration"
+      bypass_mode = "always"
+    }
   }
 
   conditions {
@@ -147,10 +156,14 @@ resource "github_organization_ruleset" "require_pull_request" {
     bypass_mode = "pull_request"
   }
 
-  bypass_actors {
-    actor_id    = data.github_app.pogo_utils_bot.id
-    actor_type  = "Integration"
-    bypass_mode = "always"
+  dynamic "bypass_actors" {
+    for_each = toset([data.github_app.pogo_utils_bot, data.github_app.repo_file_sync])
+
+    content {
+      actor_id    = bypass_actors.value.id
+      actor_type  = "Integration"
+      bypass_mode = "always"
+    }
   }
 
   conditions {
@@ -167,9 +180,9 @@ resource "github_organization_ruleset" "require_pull_request" {
 
   rules {
     pull_request {
-      required_approving_review_count = 1
-      dismiss_stale_reviews_on_push   = true
       allowed_merge_methods           = ["squash"]
+      dismiss_stale_reviews_on_push   = true
+      required_approving_review_count = 1
     }
   }
 }
