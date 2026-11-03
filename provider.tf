@@ -95,11 +95,6 @@ variable "github_token" {
 }
 
 provider "github" {
-  token = var.github_token
-}
-
-provider "github" {
-  alias = "organization"
   owner = "spence-com-au"
   token = var.github_token
 }

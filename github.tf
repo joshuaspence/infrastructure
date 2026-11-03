@@ -19,8 +19,6 @@ variable "github_actions_repository_secrets" {
 }
 
 resource "github_organization_settings" "main" {
-  provider = github.organization
-
   name          = "spence.com.au"
   billing_email = googleworkspace_user.main["josh"].primary_email
   location      = "Australia"
@@ -31,22 +29,18 @@ resource "github_organization_settings" "main" {
 }
 
 data "github_app" "pogo_utils_bot" {
-  provider = github.organization
-  slug     = "pogo-utils-bot"
+  slug = "pogo-utils-bot"
 }
 
 data "github_app" "repo_file_sync" {
-  provider = github.organization
-  slug     = "repo-file-sync-bot"
+  slug = "repo-file-sync-bot"
 }
 
 data "github_repository" "organization_meta" {
-  provider  = github.organization
   full_name = "spence-com-au/.github"
 }
 
 resource "github_organization_ruleset" "block_force_pushes" {
-  provider    = github.organization
   name        = "Block force pushes"
   target      = "branch"
   enforcement = "active"
@@ -69,7 +63,6 @@ resource "github_organization_ruleset" "block_force_pushes" {
 }
 
 resource "github_organization_ruleset" "common_workflows" {
-  provider    = github.organization
   name        = "Common workflows"
   target      = "branch"
   enforcement = "active"
@@ -121,7 +114,6 @@ resource "github_organization_ruleset" "common_workflows" {
 }
 
 resource "github_organization_ruleset" "require_linear_history" {
-  provider    = github.organization
   name        = "Require linear history"
   target      = "branch"
   enforcement = "active"
@@ -144,7 +136,6 @@ resource "github_organization_ruleset" "require_linear_history" {
 }
 
 resource "github_organization_ruleset" "require_pull_request" {
-  provider    = github.organization
   name        = "Require pull request"
   target      = "branch"
   enforcement = "active"
@@ -188,7 +179,6 @@ resource "github_organization_ruleset" "require_pull_request" {
 }
 
 resource "github_organization_ruleset" "restrict_deletions" {
-  provider    = github.organization
   name        = "Restrict deletions"
   target      = "branch"
   enforcement = "active"
@@ -211,7 +201,6 @@ resource "github_organization_ruleset" "restrict_deletions" {
 }
 
 resource "github_actions_organization_secret" "secret" {
-  provider    = github.organization
   secret_name = each.key
   visibility  = "all"
   value       = each.value
@@ -233,7 +222,6 @@ locals {
 }
 
 resource "github_actions_secret" "secret" {
-  provider    = github.spence_com_au
   repository  = each.value.repository
   secret_name = each.value.name
   value       = each.value.value
