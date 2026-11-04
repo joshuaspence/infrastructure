@@ -1,6 +1,7 @@
 variable "github_actions_organization_secrets" {
   description = "Values of the `spence-com-au` organization's Actions secrets, keyed by secret name."
   type        = map(string)
+  default     = {}
 
   validation {
     condition     = alltrue([for value in values(var.github_actions_organization_secrets) : value != ""])
@@ -11,11 +12,18 @@ variable "github_actions_organization_secrets" {
 variable "github_actions_repository_secrets" {
   description = "Values of Actions secrets in `spence-com-au` repositories, keyed by repository name and then secret name."
   type        = map(map(string))
+  default     = {}
 
   validation {
     condition     = alltrue(flatten([for secrets in values(var.github_actions_repository_secrets) : [for value in values(secrets) : value != ""]]))
     error_message = "An empty value would overwrite the secret on GitHub."
   }
+}
+
+variable "github_actions_repository_variables" {
+  description = "Values of Actions variables in `spence-com-au` repositories, keyed by repository name and then variable name."
+  type        = map(map(string))
+  default     = {}
 }
 
 resource "github_organization_settings" "main" {
@@ -219,6 +227,17 @@ locals {
       }
     }
   ]...)
+
+  # Keyed `<repository>:<secret>`, which is also the provider's import ID.
+  github_actions_repository_variables = merge([
+    for repository, variables in var.github_actions_repository_variables : {
+      for name, value in variables : "${repository}:${name}" => {
+        repository    = repository
+        variable_name = name
+        value         = value
+      }
+    }
+  ]...)
 }
 
 resource "github_actions_secret" "secret" {
@@ -227,6 +246,14 @@ resource "github_actions_secret" "secret" {
   value       = each.value.value
 
   for_each = local.github_actions_repository_secrets
+}
+
+resource "github_actions_variable" "variable" {
+  repository    = each.value.repository
+  variable_name = each.value.variable_name
+  value         = each.value.value
+
+  for_each = local.github_actions_repository_variables
 }
 
 resource "aws_route53_record" "github_pages_apex_ipv4" {
