@@ -28,6 +28,7 @@ variable "github_actions_repository_variables" {
 
 resource "github_organization_settings" "main" {
   name          = "spence.com.au"
+  blog          = "https://spence.com.au"
   billing_email = googleworkspace_user.main["josh"].primary_email
   location      = "Australia"
 
