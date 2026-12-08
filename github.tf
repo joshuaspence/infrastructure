@@ -45,6 +45,12 @@ resource "github_actions_organization_workflow_permissions" "main" {
   can_approve_pull_request_reviews = true
 }
 
+# `homelab/playbooks/github-runner.yaml` registers runners into this group by name.
+resource "github_actions_runner_group" "homelab" {
+  name       = "Homelab"
+  visibility = "all"
+}
+
 data "github_app" "pogo_utils_bot" {
   slug = "pogo-utils-bot"
 }
