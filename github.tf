@@ -37,6 +37,14 @@ resource "github_organization_settings" "main" {
   members_can_create_internal_repositories = false
 }
 
+resource "github_actions_organization_workflow_permissions" "main" {
+  organization_slug            = "spence-com-au"
+  default_workflow_permissions = "read"
+
+  # `spence-com-au/claude-code-action` approves pull requests with `github.token`.
+  can_approve_pull_request_reviews = true
+}
+
 data "github_app" "pogo_utils_bot" {
   slug = "pogo-utils-bot"
 }
