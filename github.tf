@@ -45,6 +45,10 @@ data "github_app" "repo_file_sync" {
   slug = "repo-file-sync-bot"
 }
 
+data "github_app" "uploads_sh" {
+  slug = "uploads-sh"
+}
+
 data "github_repository" "organization_meta" {
   full_name = "spence-com-au/.github"
 }
@@ -117,6 +121,15 @@ resource "github_organization_ruleset" "common_workflows" {
           path          = ".github/workflows/${required_workflow.value}.yaml"
           ref           = "refs/heads/${data.github_repository.organization_meta.default_branch}"
         }
+      }
+    }
+
+    required_status_checks {
+      do_not_enforce_on_create = true
+
+      required_check {
+        context        = "Check for visuals"
+        integration_id = data.github_app.uploads_sh.id
       }
     }
   }
