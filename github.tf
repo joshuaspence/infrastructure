@@ -295,6 +295,13 @@ resource "github_actions_variable" "variable" {
   for_each = local.github_actions_repository_variables
 }
 
+resource "github_repository_pages" "main" {
+  repository     = "spence-com-au.github.io"
+  build_type     = "workflow"
+  cname          = aws_route53_zone.main["spence.com.au"].name
+  https_enforced = true
+}
+
 resource "aws_route53_record" "github_pages_apex_ipv4" {
   zone_id = aws_route53_zone.main["spence.com.au"].zone_id
   name    = ""
