@@ -51,8 +51,19 @@ resource "github_actions_runner_group" "homelab" {
   visibility = "all"
 }
 
+data "github_organization_app_installations" "main" {}
+
 data "github_app" "pogo_utils_bot" {
   slug = "pogo-utils-bot"
+}
+
+resource "github_app_installation_repositories" "pogo_utils_bot" {
+  installation_id = one([
+    for installation in data.github_organization_app_installations.main.installations :
+    installation.id if installation.app_slug == data.github_app.pogo_utils_bot.slug
+  ])
+
+  selected_repositories = ["pogo-utils"]
 }
 
 data "github_app" "repo_file_sync" {
