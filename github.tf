@@ -26,6 +26,13 @@ variable "github_actions_repository_variables" {
   default     = {}
 }
 
+data "github_organization" "main" {
+  name = "spence-com-au"
+
+  # Members' email addresses would need the `read:user` scope, which the token does not have.
+  summary_only = true
+}
+
 resource "github_organization_settings" "main" {
   name          = "spence.com.au"
   blog          = "https://spence.com.au"
@@ -38,7 +45,7 @@ resource "github_organization_settings" "main" {
 }
 
 resource "github_actions_organization_workflow_permissions" "main" {
-  organization_slug            = "spence-com-au"
+  organization_slug            = data.github_organization.main.login
   default_workflow_permissions = "read"
 
   # `spence-com-au/claude-code-action` approves pull requests with `github.token`.
@@ -75,7 +82,7 @@ data "github_app" "uploads_sh" {
 }
 
 data "github_repository" "organization_meta" {
-  full_name = "spence-com-au/.github"
+  full_name = "${data.github_organization.main.login}/.github"
 }
 
 resource "github_organization_ruleset" "block_force_pushes" {
@@ -296,7 +303,7 @@ resource "github_actions_variable" "variable" {
 }
 
 resource "github_repository_pages" "main" {
-  repository     = "spence-com-au.github.io"
+  repository     = "${data.github_organization.main.login}.github.io"
   build_type     = "workflow"
   cname          = aws_route53_zone.main["spence.com.au"].name
   https_enforced = true
@@ -335,6 +342,6 @@ resource "aws_route53_record" "github_pages_www" {
   name    = "www"
   type    = "CNAME"
   ttl     = 60 * 60
-  records = ["spence-com-au.github.io"]
+  records = ["${data.github_organization.main.login}.github.io"]
 }
 
