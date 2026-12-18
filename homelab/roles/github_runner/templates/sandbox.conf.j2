@@ -72,6 +72,10 @@ ProtectKernelTunables=true
 ProtectProc=invisible
 PrivatePIDs=yes
 
-# The runner directory itself is world-readable and `monolithprojects.github_actions_runner` resets it to that on
-# every run, so a checkout that lands in it is otherwise readable by every other account on the Pi.
-UMask=0077
+# What the runner creates in the work directory has to be readable by more than this account. A job's checkout is
+# bind-mounted into containers whose own users map onto the subordinate id range rather than onto this account --
+# `rhysd/actionlint` runs as `guest`, for one -- and to the host those are other users, so under `0077` such a
+# container finds an empty workspace. The other accounts on the Pi are kept out by the mode on `_work` and `_diag`
+# instead, set in `tasks/main.yaml`: a bind mount reaches the workspace without passing through `_work`, and an
+# account on the host cannot.
+UMask=0022

@@ -109,10 +109,25 @@
 # The engine is handed write access to this one path inside an otherwise read-only runner root, and systemd skips a
 # carve-out whose path is missing when the service starts. Left to the runner, it would appear at the first job, which
 # is well after the engine has started -- and the runner cannot mount a work directory the engine may not write.
+#
+# `0700` is also what keeps the Pi's other accounts out of every checkout: the runner service's `UMask` leaves what it
+# creates in here readable by all, for the containers it is mounted into, and this directory is the one way in from the
+# host.
 - name: 'Create the runner work directory'
   become: true
   ansible.builtin.file:
     path: '{{ github_runner_dir }}/_work'
+    state: 'directory'
+    owner: '{{ github_runner_user }}'
+    group: '{{ github_runner_user }}'
+    mode: '0700'
+
+# The runner writes a log of every job here, readable by all under the service's `UMask`, directly inside a runner
+# directory that the upstream role keeps at `0755`.
+- name: 'Restrict the runner logs'
+  become: true
+  ansible.builtin.file:
+    path: '{{ github_runner_dir }}/_diag'
     state: 'directory'
     owner: '{{ github_runner_user }}'
     group: '{{ github_runner_user }}'
