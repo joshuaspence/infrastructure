@@ -69,43 +69,50 @@
         group: '{{ github_runner_user }}'
         mode: '0750'
 
-    # The runner mounts `/var/run/docker.sock` into every job container unconditionally, with no check that it is
-    # there (`ContainerInfo.cs`, guarded only by `IsJobContainer`). Nothing serves that path here -- the engine
-    # listens in `/run/github-runner` -- and rootless Podman cannot create a missing bind source under root-owned
-    # `/run`, so without a placeholder every containerised job fails before its first step. An empty directory
-    # satisfies the mount and gives the job nothing: a socket there would hand every job the engine's API, and with
-    # it the ability to start a container that mounts the host.
+    # The runner mounts `/var/run/docker.sock` into every job container unconditionally (`ContainerInfo.cs`, guarded
+    # only by `IsJobContainer`), and pointing that path at the engine is what lets a job's own `docker run` work. It
+    # also hands every job the engine's API: a job can start a container that mounts any host path the engine account
+    # can see, leave containers running after it ends, and replace an image the next job will run, such as the ones
+    # pulled below. What still holds is the engine unit's confinement -- `/home` hidden, the runner's credentials
+    # masked, the runner root read-only -- which applies to every container the engine starts, a job's included.
     #
-    # `/run` is a tmpfs, so this is written as a tmpfiles rule to survive a reboot as well as created now. It also
-    # means a rootful Docker daemon could not claim the path later, which this design has no use for anyway.
-    # Said plainly, because the failure it replaces is `systemd-tmpfiles` refusing to make a directory of something
-    # that is already a socket, which reads as a packaging fault rather than as the thing it is: another engine
-    # serving the path the runner mounts into every job container.
-    - name: 'Check the reserved Docker socket path'
+    # The socket stays `0600`: a job container that runs as root maps onto the engine account and can reach it, and
+    # one that runs as any other user cannot use `docker` at all.
+    #
+    # The engine resolves a bind source on the host, not inside the job, so `docker run -v "${GITHUB_WORKSPACE}":...`
+    # names `/__w/...`, which the runner mounts from the work directory. Linking that path on the host to the work
+    # directory makes it mean the same thing on both sides.
+    #
+    # `/run` is a tmpfs, so these are written as tmpfiles rules, to survive a reboot as well as be created now. The
+    # check before them is for a rootful Docker daemon already serving the path, which the rule would otherwise remove
+    # out from under it.
+    - name: 'Check the Docker socket path'
       ansible.builtin.stat:
         path: '/run/docker.sock'
       register: 'github_runner_docker_socket'
 
     - name: 'Verify that nothing else serves the Docker socket'
       ansible.builtin.assert:
-        that: 'not github_runner_docker_socket.stat.exists or github_runner_docker_socket.stat.isdir'
+        that: 'not github_runner_docker_socket.stat.issock | default(false)'
         fail_msg: >-
-          /run/docker.sock exists and is not a directory, so something is serving it -- a rootful Docker daemon, most
-          likely. The runner mounts that path into every job container, so leaving it in place would hand each job the
-          engine's API and, through it, a container that can mount the host. Remove it before applying this role.
+          /run/docker.sock is a socket, so another engine is serving it -- a rootful Docker daemon, most likely. This
+          role points that path at its own rootless engine, the one jobs are confined by. Remove the other engine
+          before applying this role.
 
-    - name: 'Reserve the Docker socket path'
+    - name: 'Link the Docker socket and the workspace paths to the engine'
       ansible.builtin.copy:
         dest: '{{ github_runner_tmpfiles_conf }}'
-        content: 'd /run/docker.sock 0555 root root -'
+        content: |
+          L+ /run/docker.sock - - - - {{ github_runner_podman_runtime_dir }}/podman.sock
+          L /__w - - - - {{ github_runner_dir }}/_work
         owner: 'root'
         group: 'root'
         mode: '0644'
 
-    # Created by applying the rule above rather than by a second task describing the same directory, so that the owner
-    # and mode are stated in one place. Applied on every run rather than only when the rule changes: the path has to be
-    # there before the engine starts, and a handler would not restore it on a host where something had removed it.
-    - name: 'Create the reserved Docker socket path'
+    # Created by applying the rules above rather than by tasks describing the same links, so that they are stated in
+    # one place. Applied on every run rather than only when the rules change: a handler would not restore a link on a
+    # host where something had removed it.
+    - name: 'Create the Docker socket and workspace links'
       ansible.builtin.command:
         argv:
           - 'systemd-tmpfiles'
@@ -183,6 +190,21 @@
       register: 'github_runner_docker_version'
       changed_when: false
       failed_when: '(github_runner_docker_version.stdout | trim) == ""'
+
+    # Through the path the runner mounts into each job rather than the engine's own, since a link left dangling would
+    # pass the check above and fail only the jobs that use `docker`.
+    - name: 'Verify that jobs can reach the container engine'
+      ansible.builtin.command:
+        argv:
+          - 'docker'
+          - '--host'
+          - 'unix:///var/run/docker.sock'
+          - 'version'
+          - '--format'
+          - '{{ "{{" }}.Server.APIVersion{{ "}}" }}'
+      register: 'github_runner_job_docker_version'
+      changed_when: false
+      failed_when: '(github_runner_job_docker_version.stdout | trim) == ""'
 
     - name: 'Verify that the subordinate id range is usable'
       ansible.builtin.command:
