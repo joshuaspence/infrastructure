@@ -7,7 +7,7 @@ common_ssh_authorized_keys: |
   ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOR0gnX8bnu31Liwmb9ppl7frnBujBDOwRIjf0Qhin7w
 common_ssh_password_authentication: false
 common_ssh_permit_root_login: false
-common_ssh_user: '{{ ansible_user | default(ansible_user_id) }}'
+common_ssh_user: '{{ ansible_user | default(ansible_facts.user_id) }}'
 common_timezone: 'Australia/Sydney'
 
 common_apt_packages:

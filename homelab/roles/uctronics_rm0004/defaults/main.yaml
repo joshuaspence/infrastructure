@@ -31,4 +31,4 @@ uctronics_rm0004_message_directory: '/run/uctronics-display'
 # Who owns that directory, and so who can set a message without `sudo`. `/run` itself is not writable by anyone but
 # root, so the CLI cannot create the directory for itself and has to be handed one. `uctronics-display` runs as root
 # and only ever reads the file, so nothing is given up by handing the directory to the account that logs in.
-uctronics_rm0004_message_owner: '{{ ansible_user_id }}'
+uctronics_rm0004_message_owner: '{{ ansible_facts.user_id }}'
