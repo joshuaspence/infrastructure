@@ -1,6 +1,7 @@
 ---
 collections:
   - 'ansible.posix'
+  - 'community.docker'
   - 'community.general'
 
 roles:

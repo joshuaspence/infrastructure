@@ -305,3 +305,14 @@
         - '.credentials_rsaparams'
         - '.runner'
         - '_diag'
+
+# Into the store the engine serves jobs from, so that a job naming one of these does not wait on the pull. Pulled on
+# every run, since a tag such as `full-latest` moves; the module reports a change only when the image it resolves to
+# does.
+- name: 'Pull the job container images'
+  become: true
+  become_user: '{{ github_runner_user }}'
+  community.docker.docker_image_pull:
+    name: '{{ item }}'
+    docker_host: 'unix://{{ github_runner_podman_runtime_dir }}/podman.sock'
+  loop: '{{ github_runner_images }}'

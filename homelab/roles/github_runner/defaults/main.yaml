@@ -33,6 +33,8 @@ github_runner_sandbox_read_write_paths: []
 # service so that the runner itself never needs the namespace, mount and `/dev/fuse` access a container engine does,
 # and keeps the confinement in `templates/sandbox.conf.j2`.
 github_runner_containers_dir: '{{ github_runner_home }}/containers'
+github_runner_images:
+  - 'docker.io/catthehacker/ubuntu:full-latest'
 github_runner_podman_service: 'github-runner-podman.service'
 
 # Has to be a directory directly under `/run`: it is served by `RuntimeDirectory`, which is always relative to it.
