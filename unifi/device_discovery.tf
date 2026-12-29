@@ -33,33 +33,40 @@ resource "unifi_firewall_group" "device_discovery_destination" {
   members = [for device_discovery in local.device_discovery : device_discovery.destination_port if can(device_discovery.destination_port)]
 }
 
-resource "unifi_firewall_rule" "device_discovery_source" {
-  ruleset    = "LAN_OUT"
-  rule_index = 20001
-
+resource "unifi_firewall_policy" "device_discovery_source" {
   name     = "Allow device discovery (source)"
-  action   = "accept"
+  action   = "ALLOW"
   protocol = "udp"
 
   source = {
-    firewall_group_ids = [unifi_firewall_group.device_discovery_source.id]
+    zone_id            = data.unifi_firewall_zone.internal.id
+    matching_target    = "ANY"
+    port_matching_type = "OBJECT"
+    port_group_id      = unifi_firewall_group.device_discovery_source.id
   }
 
   destination = {
-    network_id = unifi_network.network["trusted"].id
+    zone_id         = data.unifi_firewall_zone.internal.id
+    matching_target = "NETWORK"
+    network_ids     = [unifi_network.network["trusted"].id]
   }
 }
 
-resource "unifi_firewall_rule" "device_discovery_destination" {
-  ruleset    = "LAN_OUT"
-  rule_index = 20002
-
+resource "unifi_firewall_policy" "device_discovery_destination" {
   name     = "Allow device discovery (destination)"
-  action   = "accept"
+  action   = "ALLOW"
   protocol = "udp"
 
+  source = {
+    zone_id         = data.unifi_firewall_zone.internal.id
+    matching_target = "ANY"
+  }
+
   destination = {
-    firewall_group_ids = [unifi_firewall_group.device_discovery_destination.id]
-    network_id         = unifi_network.network["trusted"].id
+    zone_id            = data.unifi_firewall_zone.internal.id
+    matching_target    = "NETWORK"
+    network_ids        = [unifi_network.network["trusted"].id]
+    port_matching_type = "OBJECT"
+    port_group_id      = unifi_firewall_group.device_discovery_destination.id
   }
 }

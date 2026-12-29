@@ -123,3 +123,98 @@ module "unifi" {
     one(aws_route53_record.home_assistant.records) = var.unifi_clients["home_assistant"].fixed_ip
   }
 }
+
+# TODO: Delete the `import` and `removed` blocks below once they have been applied. The controller's move to the
+# zone-based firewall turned each legacy rule into policies with new IDs; these adopt the copies whose source is the
+# Internal zone, which keeps the order the controller gave them, where a created policy would go to the end of its
+# zone pair.
+import {
+  to = module.unifi.unifi_firewall_policy.established
+  id = "eb282449-0d67-4fed-8294-c0ec4d4d62b3"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.xot_hass
+  id = "c29cb0bd-01d7-44ab-98d9-b092ac90e720"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.inter_vlan
+  id = "c961db65-8b2b-487b-b459-e530f9fb39b0"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.ntp
+  id = "667c867c-0346-4076-b85d-16cee3c8c35a"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.not_wan
+  id = "78232a26-17e8-4013-a799-874512e0cc50"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.device_discovery_source
+  id = "43494665-5fe1-402d-9329-3976826dddd2"
+}
+
+import {
+  to = module.unifi.unifi_firewall_policy.device_discovery_destination
+  id = "5cdae287-ad21-4c00-b59b-1ec8b0ba814f"
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.established
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.xot_hass
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.inter_vlan
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.ntp
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.not_wan
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.device_discovery_source
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = module.unifi.unifi_firewall_rule.device_discovery_destination
+
+  lifecycle {
+    destroy = false
+  }
+}
