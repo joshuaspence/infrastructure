@@ -7,7 +7,7 @@ resource "unifi_device" "gateway" {
       index         = 1
       name          = "NBN NTD"
       relay_state   = true
-      cycle_enabled = false
+      cycle_enabled = true
     },
   ]
 }
