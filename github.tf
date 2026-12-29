@@ -301,14 +301,11 @@ resource "github_actions_variable" "variable" {
 
 locals {
   # Repositories whose GitHub Pages site has its own domain, keyed by that domain.
-  github_pages = {
-    "pogo-utils.com" = "pogo-utils"
-    "spence.com.au"  = "${data.github_organization.main.login}.github.io"
-  }
+  github_pages = { for domain_name, domain in var.domains : domain_name => domain.github_pages if domain.github_pages != null }
 }
 
 resource "github_repository_pages" "main" {
-  repository     = each.value
+  repository     = each.value.repository
   build_type     = "workflow"
   cname          = aws_route53_zone.main[each.key].name
   https_enforced = true
@@ -362,24 +359,4 @@ resource "aws_route53_record" "github_pages_www" {
   ttl      = 60 * 60
   records  = ["${data.github_organization.main.login}.github.io"]
   for_each = local.github_pages
-}
-
-moved {
-  from = github_repository_pages.main
-  to   = github_repository_pages.main["spence.com.au"]
-}
-
-moved {
-  from = aws_route53_record.github_pages_apex_ipv4
-  to   = aws_route53_record.github_pages_apex_ipv4["spence.com.au"]
-}
-
-moved {
-  from = aws_route53_record.github_pages_apex_ipv6
-  to   = aws_route53_record.github_pages_apex_ipv6["spence.com.au"]
-}
-
-moved {
-  from = aws_route53_record.github_pages_www
-  to   = aws_route53_record.github_pages_www["spence.com.au"]
 }

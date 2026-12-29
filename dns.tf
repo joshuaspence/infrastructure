@@ -6,9 +6,13 @@ variable "domains" {
       public_key = string
     }))
 
-    github_pages_verification = optional(object({
-      username = string
-      value    = string
+    github_pages = optional(object({
+      repository = string
+
+      verification = optional(object({
+        username = string
+        value    = string
+      }))
     }))
 
     github_verification = optional(object({
@@ -32,8 +36,8 @@ locals {
   secondary_domains = [for domain_name, domain in var.domains : domain_name if domain.type == "secondary"]
   alias_domains     = [for domain_name, domain in var.domains : domain_name if domain.type == "alias"]
 
-  # A `web` domain only serves a website, so Google Workspace does not know about it and it has no mail.
-  mail_domains = { for domain_name, domain in var.domains : domain_name => domain if domain.type != "web" }
+  # A `project` domain only serves a website, so Google Workspace does not know about it and it has no mail.
+  mail_domains = { for domain_name, domain in var.domains : domain_name => domain if domain.type != "project" }
 }
 
 resource "aws_route53_zone" "main" {
@@ -80,7 +84,7 @@ resource "aws_route53_record" "github_pages_verification" {
   type     = "TXT"
   ttl      = 24 * 60 * 60
   records  = [each.value.value]
-  for_each = { for domain_name, domain in var.domains : domain_name => domain.github_pages_verification if domain.github_pages_verification != null }
+  for_each = { for domain_name, domain in var.domains : domain_name => domain.github_pages.verification if try(domain.github_pages.verification, null) != null }
 }
 
 resource "aws_route53_record" "github_verification" {
