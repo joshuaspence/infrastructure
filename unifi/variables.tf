@@ -28,6 +28,8 @@ variable "clients" {
       switch       = optional(string)
       port         = number
       network      = optional(string)
+
+      tagged_networks = optional(list(string), [])
     }))
   }))
 
@@ -60,6 +62,18 @@ variable "clients" {
   validation {
     condition     = length([for key, client in var.clients : key if try(client.uplink.network, null) != null && !contains(keys(var.networks), client.uplink.network)]) == 0
     error_message = format("An uplink must name a network that exists: %s.", join(", ", [for key, client in var.clients : key if try(client.uplink.network, null) != null && !contains(keys(var.networks), client.uplink.network)]))
+  }
+
+  # The controller tags only VLANs, and a port can carry a network either native or tagged, not both.
+  validation {
+    condition     = length([for key, client in var.clients : key if length([for network in try(client.uplink.tagged_networks, []) : network if try(var.networks[network].vlan, null) == null || network == client.uplink.network]) > 0]) == 0
+    error_message = format("An uplink's tagged networks must be other VLANs that exist: %s.", join(", ", [for key, client in var.clients : key if length([for network in try(client.uplink.tagged_networks, []) : network if try(var.networks[network].vlan, null) == null || network == client.uplink.network]) > 0]))
+  }
+
+  # Only switch ports take tagged networks here, so one on an access point port would be ignored.
+  validation {
+    condition     = length([for key, client in var.clients : key if length(try(client.uplink.tagged_networks, [])) > 0 && try(client.uplink.switch, null) == null]) == 0
+    error_message = format("Only a switch uplink can carry tagged networks: %s.", join(", ", [for key, client in var.clients : key if length(try(client.uplink.tagged_networks, [])) > 0 && try(client.uplink.switch, null) == null]))
   }
 
   # Two clients on one port would collide when the ports are built, and the resulting duplicate key error does not say

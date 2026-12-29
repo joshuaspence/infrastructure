@@ -25,6 +25,23 @@ locals {
       && try(var.networks[client.uplink.network].vlan, null) != null
     }
   }
+
+  # A port is limited to the tagged networks its client declares. Ports whose client declares none keep the controller's
+  # tagging, which by default is every network.
+  switch_port_tagged_network_ids = {
+    for key, switch in var.switches : key => {
+      for name, client in var.clients : client.uplink.port => [for network in client.uplink.tagged_networks : unifi_network.network[network].id]
+      if try(client.uplink.switch, null) == key && length(try(client.uplink.tagged_networks, [])) > 0
+    }
+  }
+
+  # A port carrying several networks to one host is where a relay or reflector can loop broadcasts back onto a network
+  # they came from, so cap the broadcast and multicast packets the host can send.
+  tagged_port_storm_control = {
+    type  = "rate"
+    bcast = { enabled = true, rate = 1000 }
+    mcast = { enabled = true, rate = 1000 }
+  }
 }
 
 resource "unifi_device" "access_point" {
@@ -60,6 +77,7 @@ resource "unifi_device" "switch" {
         op_mode           = try(each.value.port_overrides[idx].op_mode, null)
         aggregate_members = try(each.value.port_overrides[idx].aggregate_members, null)
         network_id        = lookup(local.switch_port_network_ids[each.key], tostring(idx), null)
+        tagged_ids        = lookup(local.switch_port_tagged_network_ids[each.key], tostring(idx), null)
       }
     }
 
@@ -70,6 +88,10 @@ resource "unifi_device" "switch" {
       aggregate_members     = port_override.value.aggregate_members
       native_networkconf_id = port_override.value.network_id
       setting_preference    = port_override.value.network_id != null ? "manual" : null
+
+      tagged_vlan_mgmt       = port_override.value.tagged_ids != null ? "custom" : null
+      tagged_networkconf_ids = port_override.value.tagged_ids
+      stormctrl              = port_override.value.tagged_ids != null ? local.tagged_port_storm_control : null
     }
   }
 

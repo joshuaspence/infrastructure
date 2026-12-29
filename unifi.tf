@@ -28,6 +28,8 @@ variable "unifi_clients" {
       switch       = optional(string)
       port         = number
       network      = optional(string)
+
+      tagged_networks = optional(list(string), [])
     }))
   }))
 }
