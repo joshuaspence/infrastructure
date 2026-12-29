@@ -50,6 +50,14 @@ domains = {
     }
   }
 
+  "pogo-utils.com" = {
+    type = "web"
+
+    domain_registration = {
+      registrar = "aws"
+    }
+  }
+
   "spence.au" = {
     type = "alias"
 

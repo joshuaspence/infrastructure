@@ -31,6 +31,9 @@ locals {
   primary_domain    = one([for domain_name, domain in var.domains : domain_name if domain.type == "primary"])
   secondary_domains = [for domain_name, domain in var.domains : domain_name if domain.type == "secondary"]
   alias_domains     = [for domain_name, domain in var.domains : domain_name if domain.type == "alias"]
+
+  # A `web` domain only serves a website, so Google Workspace does not know about it and it has no mail.
+  mail_domains = { for domain_name, domain in var.domains : domain_name => domain if domain.type != "web" }
 }
 
 resource "aws_route53_zone" "main" {
@@ -114,7 +117,7 @@ resource "aws_route53_record" "mx" {
     "10 alt4.aspmx.l.google.com.",
   ]
 
-  for_each = var.domains
+  for_each = local.mail_domains
 }
 
 resource "aws_route53_record" "spf" {
@@ -122,7 +125,7 @@ resource "aws_route53_record" "spf" {
   name     = ""
   type     = "TXT"
   ttl      = 60 * 60
-  records  = ["v=spf1 include:_spf.google.com -all"]
+  records  = [contains(keys(local.mail_domains), each.key) ? "v=spf1 include:_spf.google.com -all" : "v=spf1 -all"]
   for_each = var.domains
 }
 
