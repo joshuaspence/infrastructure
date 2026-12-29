@@ -17,9 +17,13 @@ domains = {
       registrar = "aws"
     }
 
-    github_pages_verification = {
-      username = "spence-com-au"
-      value    = "cd4f4698ab85e0895bb5aa9f277484"
+    github_pages = {
+      repository = "spence-com-au.github.io"
+
+      verification = {
+        username = "spence-com-au"
+        value    = "cd4f4698ab85e0895bb5aa9f277484"
+      }
     }
 
     github_verification = {
@@ -47,6 +51,18 @@ domains = {
     google_site_verification = {
       key   = "a6bfmanqta6v"
       value = "7cfhlaayo7k56n"
+    }
+  }
+
+  "pogo-utils.com" = {
+    type = "project"
+
+    domain_registration = {
+      registrar = "aws"
+    }
+
+    github_pages = {
+      repository = "pogo-utils"
     }
   }
 

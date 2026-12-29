@@ -299,15 +299,29 @@ resource "github_actions_variable" "variable" {
   for_each = local.github_actions_repository_variables
 }
 
+locals {
+  # Repositories whose GitHub Pages site has its own domain, keyed by that domain.
+  github_pages = { for domain_name, domain in var.domains : domain_name => domain.github_pages if domain.github_pages != null }
+}
+
 resource "github_repository_pages" "main" {
-  repository     = "${data.github_organization.main.login}.github.io"
+  repository     = each.value.repository
   build_type     = "workflow"
-  cname          = aws_route53_zone.main["spence.com.au"].name
+  cname          = aws_route53_zone.main[each.key].name
   https_enforced = true
+
+  for_each = local.github_pages
+
+  # GitHub requests a certificate as the domain is set, which needs the domain to resolve there already.
+  depends_on = [
+    aws_route53_record.github_pages_apex_ipv4,
+    aws_route53_record.github_pages_apex_ipv6,
+    aws_route53_record.github_pages_www,
+  ]
 }
 
 resource "aws_route53_record" "github_pages_apex_ipv4" {
-  zone_id = aws_route53_zone.main["spence.com.au"].zone_id
+  zone_id = aws_route53_zone.main[each.key].zone_id
   name    = ""
   type    = "A"
   ttl     = 60 * 60
@@ -318,10 +332,12 @@ resource "aws_route53_record" "github_pages_apex_ipv4" {
     "185.199.110.153",
     "185.199.111.153",
   ]
+
+  for_each = local.github_pages
 }
 
 resource "aws_route53_record" "github_pages_apex_ipv6" {
-  zone_id = aws_route53_zone.main["spence.com.au"].zone_id
+  zone_id = aws_route53_zone.main[each.key].zone_id
   name    = ""
   type    = "AAAA"
   ttl     = 60 * 60
@@ -332,13 +348,15 @@ resource "aws_route53_record" "github_pages_apex_ipv6" {
     "2606:50c0:8002::153",
     "2606:50c0:8003::153",
   ]
+
+  for_each = local.github_pages
 }
 
 resource "aws_route53_record" "github_pages_www" {
-  zone_id = aws_route53_zone.main["spence.com.au"].zone_id
-  name    = "www"
-  type    = "CNAME"
-  ttl     = 60 * 60
-  records = ["${data.github_organization.main.login}.github.io"]
+  zone_id  = aws_route53_zone.main[each.key].zone_id
+  name     = "www"
+  type     = "CNAME"
+  ttl      = 60 * 60
+  records  = ["${data.github_organization.main.login}.github.io"]
+  for_each = local.github_pages
 }
-
